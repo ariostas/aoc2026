@@ -1,0 +1,6 @@
+[build]
+target = "riscv32imac-unknown-none-elf"
+
+[target.riscv32imac-unknown-none-elf]
+# Uncomment after installing picotool (`brew install picotool`) to flash via `cargo run --release --bin day00`:
+# runner = "picotool load -u -v -x -t elf"
