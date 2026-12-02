@@ -4,5 +4,6 @@
 aoc2026::day_entry!(
     "Day 00 (Template)",
     "../../days/day00/solution.S",
-    "../../days/day00/input.txt"
+    "../../inputs/day00_example.txt",
+    "../../inputs/day00.txt"
 );

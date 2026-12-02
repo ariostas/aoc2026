@@ -50,7 +50,7 @@ static SCRATCH: ScratchBuffer = ScratchBuffer(UnsafeCell::new([0u8; SCRATCH_SIZE
 /// and QEMU (`--no-default-features --features qemu`).
 #[macro_export]
 macro_rules! day_entry {
-    ($day_name:expr, $asm_path:expr, $input_path:expr) => {
+    ($day_name:expr, $asm_path:expr, $example_input_path:expr, $real_input_path:expr) => {
         ::core::arch::global_asm!(include_str!($asm_path));
 
         unsafe extern "C" {
@@ -68,7 +68,11 @@ macro_rules! day_entry {
             ) -> i64;
         }
 
-        static INPUT: &[u8] = include_bytes!($input_path);
+        #[cfg(feature = "example")]
+        static INPUT: &[u8] = include_bytes!($example_input_path);
+
+        #[cfg(not(feature = "example"))]
+        static INPUT: &[u8] = include_bytes!($real_input_path);
 
         #[cfg(feature = "pico2")]
         #[unsafe(link_section = ".start_block")]
@@ -311,9 +315,10 @@ mod backend {
         p1: &RunResult,
         p2: &RunResult,
     ) {
+        let input_kind = if cfg!(feature = "example") { "example" } else { "real" };
         let mut buf = StackBuf::<512>::new();
         let _ = writeln!(buf, "\r\n========================================");
-        let _ = writeln!(buf, " AoC 2026 - {} (RP2350 Hazard3 RISC-V)", day_name);
+        let _ = writeln!(buf, " AoC 2026 - {} [{}] (RP2350 Hazard3 RISC-V)", day_name, input_kind);
         let _ = writeln!(
             buf,
             " Clock: {} MHz | Input: {} B | Scratch: {} KiB",
@@ -394,9 +399,10 @@ mod backend {
         let (p1_ans, p1_cycles) = execute_solver(input, part1);
         let (p2_ans, p2_cycles) = execute_solver(input, part2);
 
+        let input_kind = if cfg!(feature = "example") { "example" } else { "real" };
         let mut out = UartWriter;
         let _ = writeln!(out, "========================================");
-        let _ = writeln!(out, " AoC 2026 - {} (QEMU virt RV32IMAC)", day_name);
+        let _ = writeln!(out, " AoC 2026 - {} [{}] (QEMU virt RV32IMAC)", day_name, input_kind);
         let _ = writeln!(
             out,
             " Input: {} B | Scratch: {} KiB",

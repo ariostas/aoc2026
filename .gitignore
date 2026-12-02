@@ -1,3 +1,8 @@
 /target
 *.uf2
 .DS_Store
+
+# Ignore real AoC puzzle inputs (keep *_example.txt and day00 template)
+inputs/*.txt
+!inputs/*_example.txt
+!inputs/day00.txt

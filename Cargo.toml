@@ -14,6 +14,7 @@ pico2 = [
     "dep:usbd-serial",
 ]
 qemu = ["dep:riscv-rt"]
+example = []
 
 [dependencies]
 riscv = "0.14"

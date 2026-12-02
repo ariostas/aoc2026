@@ -14,10 +14,12 @@ Advent of Code solutions written in **RV32IMAC RISC-V assembly**, running on the
 │   ├── lib.rs              # Rust harness (`pico2` USB-CDC + `qemu` UART0 backends)
 │   └── bin/
 │       └── day00.rs        # Per-day entry point (works on both Pico 2 and QEMU)
-└── days/
-    └── day00/
-        ├── solution.S      # Standalone RISC-V assembly solution
-        └── input.txt       # Embedded puzzle input
+├── days/
+│   └── day00/
+│       └── solution.S      # Standalone RISC-V assembly solution
+└── inputs/
+    ├── day00_example.txt   # Example inputs (tracked in git)
+    └── dayXX.txt           # Real puzzle inputs (gitignored)
 ```
 
 ## Assembly ABI
@@ -42,8 +44,11 @@ int64_t solve_part2(const uint8_t *input_ptr, size_t input_len,
 
 ## Adding a New Day
 
-1. Create `days/day01/solution.S` and `days/day01/input.txt`.
-2. Create `src/bin/day01.rs`:
+1. Create `days/day01/solution.S`.
+2. Add inputs in `inputs/`:
+   - `inputs/day01_example.txt` (tracked in git)
+   - `inputs/day01.txt` (automatically gitignored)
+3. Create `src/bin/day01.rs`:
    ```rust
    #![no_std]
    #![no_main]
@@ -51,10 +56,11 @@ int64_t solve_part2(const uint8_t *input_ptr, size_t input_len,
    aoc2026::day_entry!(
        "Day 01",
        "../../days/day01/solution.S",
-       "../../days/day01/input.txt"
+       "../../inputs/day01_example.txt",
+       "../../inputs/day01.txt"
    );
    ```
-3. Build with `cargo build --release --bin day01`.
+4. Test with `./scripts/qemu.sh day01 --example` or build for Pico 2 with `cargo build --release --bin day01` (add `--features example` to use the example input on hardware).
 
 ## Testing & Debugging in QEMU
 

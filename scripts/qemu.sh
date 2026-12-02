@@ -2,25 +2,44 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-    echo "Usage: $0 <day> [--debug]"
+    echo "Usage: $0 <day> [--example] [--debug]"
     echo "Example: $0 day00"
-    echo "Example: $0 day00 --debug"
+    echo "Example: $0 day00 --example"
+    echo "Example: $0 day00 --example --debug"
     exit 1
 fi
 
 DAY="$1"
-DEBUG="${2:-}"
+shift
+
+DEBUG=0
+FEATURES="qemu"
+
+for arg in "$@"; do
+    case "$arg" in
+        --example)
+            FEATURES="$FEATURES,example"
+            ;;
+        --debug)
+            DEBUG=1
+            ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            exit 1
+            ;;
+    esac
+done
 
 if ! command -v qemu-system-riscv32 >/dev/null 2>&1; then
     echo "Error: qemu-system-riscv32 not found. Install it with: brew install qemu" >&2
     exit 1
 fi
 
-cargo build --release --bin "$DAY" --no-default-features --features qemu
+cargo build --release --bin "$DAY" --no-default-features --features "$FEATURES"
 
 ELF="target/riscv32imac-unknown-none-elf/release/$DAY"
 
-if [[ "$DEBUG" == "--debug" ]]; then
+if [[ "$DEBUG" -eq 1 ]]; then
     echo "Starting QEMU GDB server on localhost:1234 (paused at reset)."
     echo "Attach in another terminal with:"
     echo "  lldb $ELF -o 'gdb-remote localhost:1234' -o 'b solve_part1' -o 'c'"
