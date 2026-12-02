@@ -2,10 +2,10 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-    echo "Usage: $0 <day> [--example] [--debug]"
-    echo "Example: $0 day00"
-    echo "Example: $0 day00 --example"
-    echo "Example: $0 day00 --example --debug"
+    echo "Usage: $0 <bin> [--example] [--debug]"
+    echo "Example: $0 ai_day00"
+    echo "Example: $0 ai_day00 --example"
+    echo "Example: $0 human_day01 --example --debug"
     exit 1
 fi
 
