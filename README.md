@@ -53,7 +53,7 @@ int64_t solve_part2(const uint8_t *input_ptr, size_t input_len,
 1. Add inputs in `inputs/`:
    - `inputs/day01_example.txt` (tracked in git)
    - `inputs/day01.txt` (automatically gitignored)
-2. Create your assembly file in `solutions/human/day01.S` (or `solutions/ai/day01.S`).
+2. Copy `solutions/human/template.S` to `solutions/human/day01.S` (or create `solutions/ai/day01.S`).
 3. Create a matching binary entry point in `src/bin/human_day01.rs` (or `src/bin/ai_day01.rs`):
    ```rust
    #![no_std]
