@@ -5,7 +5,7 @@ Advent of Code solutions written in **RV32IMAC RISC-V assembly**, running on the
 ## Authorship & AI Usage
 
 - **Harness & tooling**: The Rust harness, linker scripts, and QEMU setup in this repository were generated with agentic AI.
-- **Agentic-AI solutions (`solutions/ai/`)**: Written by agentic AI (includes `day00.S` as a template/smoke test).
+- **Agentic-AI solutions (`solutions/ai/` & `solutions/ai-python/`)**: Written by agentic AI (RISC-V assembly solutions plus `python3` reference implementations; `solutions/ai/day00.S` is a template/smoke test).
 - **Human solutions (`solutions/human/`)**: Fully written by me (at most with occasional help from non-agentic AI, e.g., reference questions).
 
 ## Project Layout
@@ -22,7 +22,8 @@ Advent of Code solutions written in **RV32IMAC RISC-V assembly**, running on the
 │       └── ai_day00.rs     # Per-solution entry points (`human_dayXX.rs`, `ai_dayXX.rs`)
 ├── solutions/
 │   ├── human/              # Human-written RISC-V assembly solutions (`dayXX.S`)
-│   └── ai/                 # Agentic-AI RISC-V assembly solutions (`dayXX.S`)
+│   ├── ai/                 # Agentic-AI RISC-V assembly solutions (`dayXX.S`)
+│   └── ai-python/          # Agentic-AI Python reference implementations (`dayXX.py`)
 └── inputs/
     ├── day00_example.txt   # Example inputs (tracked in git)
     └── dayXX.txt           # Real puzzle inputs (gitignored)

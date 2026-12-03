@@ -5,7 +5,10 @@
 #         very next waypoint of that color (distance in 1..6). Return total
 #         distance traveled (64-bit).
 #         Example input ("obbvb") -> 16.
-# Part 2: Placeholder (returns 0; Part 2 description requires AoC login).
+# Part 2: Rearrange the program greedily so each move travels the maximum
+#         possible distance (at most 6). This visits present colors in reverse
+#         cycle order r(0), v(5), b(4), g(3), y(2), o(1), exhausting each color.
+#         Example ("rybryb") -> 32; ("obbvb") -> 25.
 #
 # ABI (ilp32):
 #   Arguments:
@@ -91,12 +94,109 @@ solve_part1:
 
 
 # --------------------------------------------------------------------------
-# solve_part2: Placeholder until Part 2 is unlocked/provided.
+# solve_part2: Count each color in scratch[0..24], then greedily visit colors
+#              in order 0, 5, 4, 3, 2, 1, exhausting each color's instructions.
 # --------------------------------------------------------------------------
 .global solve_part2
 .type solve_part2, @function
 solve_part2:
-    li      a0, 0
-    li      a1, 0
+    add     t0, a0, a1          # t0 = input end pointer
+    mv      t1, a0              # t1 = input cursor
+
+.Lp2_count_loop:
+    bgeu    t1, t0, .Lp2_calc
+    lbu     a4, 0(t1)
+    addi    t1, t1, 1
+
+    li      t5, 114             # 'r' -> offset 0
+    beq     a4, t5, .Lp2_c0
+    li      t5, 111             # 'o' -> offset 4
+    beq     a4, t5, .Lp2_c1
+    li      t5, 121             # 'y' -> offset 8
+    beq     a4, t5, .Lp2_c2
+    li      t5, 103             # 'g' -> offset 12
+    beq     a4, t5, .Lp2_c3
+    li      t5, 98              # 'b' -> offset 16
+    beq     a4, t5, .Lp2_c4
+    li      t5, 118             # 'v' -> offset 20
+    beq     a4, t5, .Lp2_c5
+    j       .Lp2_count_loop
+
+.Lp2_c0:
+    lw      a5, 0(a2)
+    addi    a5, a5, 1
+    sw      a5, 0(a2)
+    j       .Lp2_count_loop
+.Lp2_c1:
+    lw      a5, 4(a2)
+    addi    a5, a5, 1
+    sw      a5, 4(a2)
+    j       .Lp2_count_loop
+.Lp2_c2:
+    lw      a5, 8(a2)
+    addi    a5, a5, 1
+    sw      a5, 8(a2)
+    j       .Lp2_count_loop
+.Lp2_c3:
+    lw      a5, 12(a2)
+    addi    a5, a5, 1
+    sw      a5, 12(a2)
+    j       .Lp2_count_loop
+.Lp2_c4:
+    lw      a5, 16(a2)
+    addi    a5, a5, 1
+    sw      a5, 16(a2)
+    j       .Lp2_count_loop
+.Lp2_c5:
+    lw      a5, 20(a2)
+    addi    a5, a5, 1
+    sw      a5, 20(a2)
+    j       .Lp2_count_loop
+
+.Lp2_calc:
+    li      t0, 6               # t0 = colors remaining
+    li      t1, 0               # t1 = candidate color index (0, 5, 4, 3, 2, 1)
+    li      t2, 0               # t2 = total_lo
+    li      t3, 0               # t3 = total_hi
+    li      t4, 0               # t4 = current robot position (0 = red)
+    li      t6, 6               # t6 = constant 6
+
+.Lp2_color_loop:
+    beqz    t0, .Lp2_done
+    slli    a4, t1, 2
+    add     a4, a2, a4
+    lw      a5, 0(a4)           # a5 = cnt[c]
+    beqz    a5, .Lp2_next_color
+
+    # First move to c: d = (c - pos) in 1..6
+    sub     a6, t1, t4
+    bgtz    a6, .Lp2_d_ok
+    addi    a6, a6, 6
+
+.Lp2_d_ok:
+    # Add d + 6 * (cnt - 1) to 64-bit total (t3:t2)
+    addi    a5, a5, -1
+    mul     a7, a5, t6          # low 32 of 6 * (cnt - 1)
+    mulhu   t5, a5, t6          # high 32 of 6 * (cnt - 1)
+    add     a4, a7, a6          # contrib_lo = low + d
+    sltu    a6, a4, a7          # carry from +d
+    add     t5, t5, a6          # contrib_hi
+    add     a7, t2, a4          # new total_lo
+    sltu    a6, a7, t2          # carry into total_hi
+    mv      t2, a7
+    add     t3, t3, t5
+    add     t3, t3, a6
+    mv      t4, t1              # pos = c
+
+.Lp2_next_color:
+    addi    t0, t0, -1
+    addi    t1, t1, -1
+    bgez    t1, .Lp2_color_loop
+    li      t1, 5               # wrap 0 -> -1 -> 5
+    j       .Lp2_color_loop
+
+.Lp2_done:
+    mv      a0, t2
+    mv      a1, t3
     ret
 .size solve_part2, .-solve_part2
