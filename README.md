@@ -4,7 +4,7 @@ Advent of Code solutions written in **RV32IMAC RISC-V assembly**, running on the
 
 ## Authorship & AI Usage
 
-- **Harness & tooling**: The Rust harness, linker scripts, and QEMU setup in this repository were generated with agentic AI.
+- **Harness & tooling**: The Rust harness, linker scripts, QEMU setup, and interactive RISC-V web workbench (`web/`) in this repository were generated with agentic AI.
 - **Agentic-AI solutions (`solutions/ai/` & `solutions/ai-python/`)**: Written by agentic AI (RISC-V assembly solutions plus `python3` reference implementations; `solutions/ai/day00.S` is a template/smoke test).
 - **Human solutions (`solutions/human/`)**: Fully written by me (at most with occasional help from non-agentic AI, e.g., reference questions).
 
@@ -68,6 +68,26 @@ int64_t solve_part2(const uint8_t *input_ptr, size_t input_len,
    );
    ```
 4. Test in QEMU with `./scripts/qemu.sh human_day01 --example` or build for Pico 2 with `cargo build --release --bin human_day01` (add `--features example` to use the example input on hardware).
+
+## Interactive RISC-V Web Workbench (`web/`)
+
+Live deployment (GitHub Pages): https://ariostas.github.io/aoc2026/
+
+The `web/` directory contains a browser-based RISC-V (RV32IM) assembly IDE powered by a Rust-to-WebAssembly assembler and simulator (`web/rv32-sim/`), mirroring the RP2350 memory map (`0x10100000` input, `0x20000000` 384 KiB scratch SRAM, `0x20080000` stack top):
+
+```bash
+cd web
+npm install
+npm run build:wasm   # builds web/rv32-sim -> web/src/wasm
+npm run dev          # starts local dev server (usually http://localhost:5173)
+```
+
+Features:
+- CodeMirror 6 editor with RISC-V syntax highlighting, active PC line tracking, and clickable gutter breakpoints.
+- Single-step (`F10`), step-back (`Shift+F10`), animated/full-speed run (`F5`), and instant preset loading for existing AI solutions and the human template.
+- Live 32-register inspector (Hex / `u32` / `i32`, changed-register glow, click any pointer to jump to RAM).
+- Memory visualizer for Scratch, Stack (`sp`), Input, and Code (Hex+ASCII or `u32` words, last-write highlighting).
+- Searchable RV32IM & AoC ABI cheat sheet with one-click snippet insertion and `.S` export.
 
 ## Testing & Debugging in QEMU
 

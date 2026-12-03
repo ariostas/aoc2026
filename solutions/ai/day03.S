@@ -4,7 +4,11 @@
 #         number of axis-aligned squares whose four corners are all trees ('#'),
 #         i.e. (r, c), (r, c+d), (r+d, c), (r+d, c+d) for d >= 1.
 #         Example input (#.#.# / ..... / #.#.# / ..... / #.#.#) -> 5.
-# Part 2: Placeholder (returns 0; Part 2 description requires AoC login).
+# Part 2: Count squares at ANY rotation whose four corners are trees ('#').
+#         Every lattice square has a unique topmost-then-leftmost corner
+#         P0 = (r0, c0) and clockwise neighbor P1 = (r1, c1) with dr = r1-r0 >= 0
+#         and dc = c1-c0 > 0, giving P2 = (r0+dc, c0-dr) and P3 = (r1+dc, c1-dr).
+#         Example input (#.#.# / ..... / #.#.# / ..... / #.#.#) -> 6.
 #
 # ABI (ilp32):
 #   Arguments:
@@ -168,12 +172,196 @@ solve_part1:
 
 
 # --------------------------------------------------------------------------
-# solve_part2: Placeholder until Part 2 is unlocked/provided.
+# solve_part2: Count all squares (axis-aligned or rotated) with '#' corners.
+#              Scratch layout:
+#                [scratch_ptr .. grid_end)  : H * W bytes (1='#', 0='.')
+#                [trees_base  .. trees_end) : 4 bytes per '#' tree (u16 r, u16 c)
 # --------------------------------------------------------------------------
 .global solve_part2
 .type solve_part2, @function
 solve_part2:
+    addi    sp, sp, -16
+    sw      s0, 0(sp)
+    sw      s1, 4(sp)
+
+    # Phase 1: Parse input into contiguous H x W byte array at scratch_ptr.
+    #   t0 = input cursor
+    #   t1 = input end
+    #   t2 = output cursor (in scratch_ptr)
+    #   t3 = W (width of first non-empty row)
+    #   t4 = H (number of non-empty rows)
+    #   t5 = cur_w (cells in current row)
+    #   a4 = scratch_end (bounds check)
+    mv      t0, a0
+    add     t1, a0, a1
+    mv      t2, a2
+    add     a4, a2, a3
+    li      t3, 0
+    li      t4, 0
+    li      t5, 0
+
+.Lp2_parse:
+    bgeu    t0, t1, .Lp2_parse_eof
+    lbu     t6, 0(t0)
+    addi    t0, t0, 1
+
+    li      a5, 35              # '#'
+    beq     t6, a5, .Lp2_tree
+    li      a5, 46              # '.'
+    beq     t6, a5, .Lp2_ground
+    li      a5, 10              # '\n'
+    beq     t6, a5, .Lp2_newline
+    j       .Lp2_parse          # ignore '\r' or other chars
+
+.Lp2_tree:
+    bgeu    t2, a4, .Lp2_zero
+    li      a5, 1
+    sb      a5, 0(t2)
+    addi    t2, t2, 1
+    addi    t5, t5, 1
+    j       .Lp2_parse
+
+.Lp2_ground:
+    bgeu    t2, a4, .Lp2_zero
+    sb      zero, 0(t2)
+    addi    t2, t2, 1
+    addi    t5, t5, 1
+    j       .Lp2_parse
+
+.Lp2_newline:
+    beqz    t5, .Lp2_parse
+    bnez    t3, .Lp2_nl_inc_h
+    mv      t3, t5
+.Lp2_nl_inc_h:
+    addi    t4, t4, 1
+    li      t5, 0
+    j       .Lp2_parse
+
+.Lp2_parse_eof:
+    beqz    t5, .Lp2_parsed
+    bnez    t3, .Lp2_eof_inc_h
+    mv      t3, t5
+.Lp2_eof_inc_h:
+    addi    t4, t4, 1
+
+.Lp2_parsed:
+    li      t0, 2
+    bltu    t3, t0, .Lp2_zero   # W < 2 => no squares
+    bltu    t4, t0, .Lp2_zero   # H < 2 => no squares
+
+    # Phase 2: Build sorted list of '#' tree coordinates (u16 r, u16 c)
+    #          starting at 4-byte-aligned address after grid_end (t2).
+    #   a2 = grid_base (preserved)
+    #   a3 = W
+    #   a4 = scratch_end
+    #   a5 = trees_base
+    #   a6 = trees_cursor
+    #   t0 = grid_cursor
+    #   t1 = r
+    #   t2 = c
+    #   t4 = H (preserved)
+    mv      a3, t3              # a3 = W
+    addi    a5, t2, 3
+    andi    a5, a5, -4          # a5 = trees_base (4-byte aligned)
+    mv      a6, a5              # a6 = trees_cursor
+    mv      t0, a2              # t0 = grid_cursor
+    li      t1, 0               # r = 0
+
+.Lp2_collect_r:
+    li      t2, 0               # c = 0
+.Lp2_collect_c:
+    lbu     t6, 0(t0)
+    addi    t0, t0, 1
+    beqz    t6, .Lp2_collect_next_c
+    addi    t5, a6, 4
+    bgtu    t5, a4, .Lp2_zero   # guard against exceeding scratch_len
+    sh      t1, 0(a6)           # store r (u16)
+    sh      t2, 2(a6)           # store c (u16)
+    mv      a6, t5
+.Lp2_collect_next_c:
+    addi    t2, t2, 1
+    bltu    t2, a3, .Lp2_collect_c
+    addi    t1, t1, 1
+    bltu    t1, t4, .Lp2_collect_r
+
+    # Need at least 4 trees (16 bytes) to form a square.
+    sub     t0, a6, a5
+    li      t1, 16
+    bltu    t0, t1, .Lp2_zero
+
+    # Phase 3: Enumerate pairs (P0, P1) of trees with r1 >= r0 and c1 > c0.
+    #   a0 = count_lo
+    #   a1 = count_hi
+    #   a2 = grid_base
+    #   a3 = W
+    #   a4 = H
+    #   a5 = trees_end
+    #   a6 = p_i (current P0 pointer)
+    #   a7 = p_j (current P1 pointer)
+    #   t0 = r0
+    #   t1 = c0
+    #   t2 = r0 + c0 (max valid r1 so that c2 = c0 - (r1 - r0) >= 0)
+    mv      a4, t4              # a4 = H
+    mv      t0, a5              # temp = trees_base
+    mv      a5, a6              # a5 = trees_end
+    mv      a6, t0              # a6 = p_i = trees_base
     li      a0, 0
     li      a1, 0
+
+.Lp2_i_loop:
+    addi    a7, a6, 4           # p_j = p_i + 4
+    bgeu    a7, a5, .Lp2_ret    # no more pairs
+    lhu     t0, 0(a6)           # r0
+    lhu     t1, 2(a6)           # c0
+    add     t2, t0, t1          # t2 = r0 + c0
+
+.Lp2_j_loop:
+    lhu     t3, 0(a7)           # r1
+    bgtu    t3, t2, .Lp2_next_i # r1 > r0 + c0 => c0 - dr < 0 for all j' >= j
+    lhu     t4, 2(a7)           # c1
+    sub     t6, t4, t1          # dc = c1 - c0
+    blez    t6, .Lp2_next_j     # require dc > 0
+    sub     t5, t3, t0          # dr = r1 - r0 (>= 0, and <= c0)
+    add     t3, t3, t6          # r3 = r1 + dc (= r0 + dr + dc)
+    bgeu    t3, a4, .Lp2_next_j # require r3 < H
+
+    # Check P2 = (r0 + dc, c0 - dr)
+    add     s0, t0, t6          # r2 = r0 + dc
+    mul     s0, s0, a3          # r2 * W
+    sub     s1, t1, t5          # c2 = c0 - dr
+    add     s0, s0, s1
+    add     s0, s0, a2
+    lbu     s0, 0(s0)
+    beqz    s0, .Lp2_next_j
+
+    # Check P3 = (r3, c1 - dr)
+    mul     s0, t3, a3          # r3 * W
+    sub     s1, t4, t5          # c3 = c1 - dr
+    add     s0, s0, s1
+    add     s0, s0, a2
+    lbu     s0, 0(s0)
+    beqz    s0, .Lp2_next_j
+
+    # Found a square: 64-bit increment (a1:a0) += 1
+    addi    a0, a0, 1
+    seqz    s0, a0
+    add     a1, a1, s0
+
+.Lp2_next_j:
+    addi    a7, a7, 4
+    bltu    a7, a5, .Lp2_j_loop
+
+.Lp2_next_i:
+    addi    a6, a6, 4
+    j       .Lp2_i_loop
+
+.Lp2_zero:
+    li      a0, 0
+    li      a1, 0
+
+.Lp2_ret:
+    lw      s0, 0(sp)
+    lw      s1, 4(sp)
+    addi    sp, sp, 16
     ret
 .size solve_part2, .-solve_part2

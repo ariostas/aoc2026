@@ -27,8 +27,28 @@ def solve_part1(text: str) -> int:
 
 
 def solve_part2(text: str) -> int:
-    # Part 2 not yet unlocked.
-    return 0
+    grid = [line for line in text.splitlines() if line]
+    rows = len(grid)
+    cols = len(grid[0]) if rows else 0
+    trees = [(r, c) for r in range(rows) for c in range(cols) if grid[r][c] == "#"]
+    count = 0
+    n = len(trees)
+
+    for i in range(n):
+        r0, c0 = trees[i]
+        max_r1 = r0 + c0
+        for j in range(i + 1, n):
+            r1, c1 = trees[j]
+            if r1 > max_r1:
+                break
+            dc = c1 - c0
+            if dc <= 0:
+                continue
+            dr = r1 - r0
+            r3 = r1 + dc
+            if r3 < rows and grid[r0 + dc][c0 - dr] == "#" and grid[r3][c1 - dr] == "#":
+                count += 1
+    return count
 
 
 def main() -> None:

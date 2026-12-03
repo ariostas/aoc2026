@@ -3,6 +3,10 @@
 .DS_Store
 __pycache__/
 *.pyc
+web/node_modules/
+web/dist/
+web/rv32-sim/target/
+web/src/wasm/
 
 # Ignore real AoC puzzle inputs (keep *_example.txt and day00 template)
 inputs/*.txt
